@@ -106,6 +106,7 @@ class DiffusionExtractor(nn.Module):
         self.do_pndm_ddpm_steps = config.get("do_pndm_ddpm_steps", False)
         self.do_mask_steps = config.get("do_mask_steps", False)
         self.do_one_step = config.get("do_one_step", False)
+        self.one_step_timestep = config.get("one_step_timestep")
         self.do_with_depth = config.get("do_with_depth", False)
         print(f"diffusion extractor do_optim_steps:{self.do_optim_steps}, \
               do_pndm_steps:{self.do_pndm_steps}, \
@@ -115,6 +116,7 @@ class DiffusionExtractor(nn.Module):
               do_pndm_ddpm_steps:{self.do_pndm_ddpm_steps}, \
               do_mask_steps:{self.do_mask_steps}, \
               do_one_step:{self.do_one_step}, \
+              one_step_timestep:{self.one_step_timestep}, \
               do_with_depth:{self.do_with_depth}")
 
         if self.do_with_depth:
@@ -246,6 +248,7 @@ class DiffusionExtractor(nn.Module):
                 do_pndm_ddpm_steps=self.do_pndm_ddpm_steps,
                 do_mask_steps=self.do_mask_steps,
                 do_one_step=self.do_one_step,
+                one_step_timestep=self.one_step_timestep,
                 do_with_depth=self.do_with_depth,
                 label_map=self.label_map,
                 gamma=self.gamma,
@@ -298,7 +301,7 @@ class DiffusionExtractor(nn.Module):
                     def extractor_fn(latents): return self.run_generation(
                         latents, guidance_scale, max_i=self.end_timestep)
             elif self.diffusion_mode == "inversion":
-                raise NotImplementedError
+                def extractor_fn(latents): return self.run_inversion(latents)
         else:
             if ref_labels and ref_labels:
                 latents = []

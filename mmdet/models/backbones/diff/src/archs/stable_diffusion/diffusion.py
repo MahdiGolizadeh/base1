@@ -138,20 +138,28 @@ def generalized_steps(x, model, scheduler, **kwargs):
             seq_next_iter = reversed(seq_next)
             do_inversion = False
 
-        # do_one_step = kwargs.get("do_one_step", False)
-        # if do_one_step and kwargs.get("run_inversion", False):
-        #     # seq_iter = list(seq[:])
-        #     # seq_next_iter = seq_iter
-        #     t = torch.tensor(seq_iter, dtype=torch.long, device=x.device)
-        #     noise = torch.randn_like(x).to(x.device)
-        #     x = scheduler.add_noise(x, noise, t)
-        
-        
-        # #  add noise first
-        # t = torch.tensor(seq_iter[0], dtype=torch.long, device=x.device)
-        # noise = torch.randn_like(x).to(x.device)
-        # x = scheduler.add_noise(x, noise, t)
-        # print(t)
+        # DIFF feature extraction uses exactly one forward-noised latent and
+        # one UNet call. Use the highest-noise training timestep by default;
+        # callers may choose a different training timestep explicitly.
+        do_one_step = kwargs.get("do_one_step", False)
+        if do_one_step:
+            timestep = kwargs.get("one_step_timestep")
+            if timestep is None:
+                timestep = int(scheduler.config.num_train_timesteps) - 1
+            timestep = int(timestep)
+            if timestep < 0 or timestep >= len(scheduler.alphas_cumprod):
+                raise ValueError(
+                    f"one_step_timestep {timestep} is outside the scheduler training range"
+                )
+            t_batch = torch.full(
+                (batch_size,), timestep, device=x.device, dtype=torch.long
+            )
+            noise = torch.randn_like(x)
+            x = scheduler.add_noise(x, noise, t_batch)
+            # Hooks key feature captures by loop index (0); the UNet receives
+            # the actual diffusion training timestep above.
+            seq_iter = [timestep]
+            seq_next_iter = [timestep]
 
         s_tmin = kwargs.get("s_tmin", 10)
         s_tmax = kwargs.get("s_tmax", 250)
