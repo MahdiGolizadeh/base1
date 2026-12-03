@@ -335,13 +335,11 @@ def init_models(
     if do_with_depth:
         pipe = StableDiffusionDepth2ImgPipeline.from_pretrained(
             model_id,
-            revision="fp16",
             torch_dtype=torch.float16,
         )
     else:
         pipe = StableDiffusionPipeline.from_pretrained(
             model_id,
-            revision="fp16",
             torch_dtype=torch.float16,
         )
     unet = pipe.unet
