@@ -187,13 +187,26 @@ class DiffusionExtractor(nn.Module):
             with torch.autocast("cuda"):
                 _, new_cond = get_tokens_embedding(
                     self.clip_tokenizer, self.clip, self.device, prompt)
-                new_cond = new_cond.expand((batch_size, *new_cond.shape[1:]))
                 new_cond = new_cond.to(self.device)
                 if cond_type == "cond":
-                    self.cond = new_cond
+                    if isinstance(self.cond, dict):
+                        self.cond = {
+                            size: new_cond.expand((size, *new_cond.shape[1:]))
+                            for size in self.batch_list
+                        }
+                    else:
+                        self.cond = new_cond.expand(
+                            (batch_size, *new_cond.shape[1:]))
                     self.prompt = prompt
                 elif cond_type == "uncond":
-                    self.uncond = new_cond
+                    if isinstance(self.uncond, dict):
+                        self.uncond = {
+                            size: new_cond.expand((size, *new_cond.shape[1:]))
+                            for size in self.batch_list
+                        }
+                    else:
+                        self.uncond = new_cond.expand(
+                            (batch_size, *new_cond.shape[1:]))
                     self.negative_prompt = prompt
                 else:
                     raise NotImplementedError
