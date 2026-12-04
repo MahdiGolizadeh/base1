@@ -161,8 +161,12 @@ def generalized_steps(x, model, scheduler, **kwargs):
             seq_iter = [timestep]
             seq_next_iter = [timestep]
 
-        s_tmin = kwargs.get("s_tmin", 10)
-        s_tmax = kwargs.get("s_tmax", 250)
+        s_tmin = kwargs.get("s_tmin")
+        s_tmax = kwargs.get("s_tmax")
+        if s_tmin is None:
+            s_tmin = 10
+        if s_tmax is None:
+            s_tmax = 250
 
         tmask = torch.ones((x.shape[2], x.shape[3])).to(
             device=x.device, dtype=x.dtype)
